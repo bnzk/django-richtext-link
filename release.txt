@@ -1,28 +1,24 @@
 # dont change any files besides CHANGELOG.md and __init__.py during procedure.
 
-### no git flow, main branch pushes trigger github actions that then makes the release on PYPI
+### single main branch, tag triggered: pushing a vX.Y.Z tag runs
+### .github/workflows/release.yml - full CI on the tagged commit, a check that
+### the tag matches the built package version, then PyPI trusted publishing.
 
-# update everything
+# make sure we're up to date, and CI on main is green
 git checkout main
-# make sure we're up to date
-git pull ; git pull upstream main
-git checkout develop
-# merge release changes
-git merge main
+git pull
 
-# version bump in richtext_link/__init__.py
-# last chance for changelog
-git commit -am'x.x.x release'
-git tag x.x.x
+# version bump in richtext_link/__init__.py (__version__ = "X.Y.Z")
+# last chance for CHANGELOG.md (## X.Y.Z (YYYY-MM-DD))
+git commit -am'release X.Y.Z'
+# the tag must be "v" + __version__, or the release workflow fails
+git tag vX.Y.Z
 
-# got to main branch
-git checkout main
-# merge
-git merge develop
+# push the commit first, then the tag (the tag push starts the release)
+git push
+git push origin vX.Y.Z
 
-# push (and wait for build/publish)
-git push --all; git push --tags
-git push upstream --all; git push upstream --tags
-
-git checkout develop
-# add next version and DEV to version
+# watch the "Release on PyPI" run on github actions; publishing waits for
+# ci + build, and runs in the "pypi" environment.
+# a failed run publishes nothing: fix on main, delete and recreate the tag
+# (git tag -d vX.Y.Z; git push origin :refs/tags/vX.Y.Z) and push it again.
